@@ -24,7 +24,18 @@ HOURS = 48
 MINIMUM_CHANNELS = 200  # fewer than this means a source broke: keep yesterday's file
 
 
-def fetch(address):
+def fetch(address, attempts=5):
+    """A busy server is asked again after a pause. A missing file (404) is not."""
+    for attempt in range(1, attempts + 1):
+        try:
+            return download(address)
+        except OSError as error:
+            if getattr(error, "code", None) == 404 or attempt == attempts:
+                raise
+            time.sleep(10 * attempt)
+
+
+def download(address):
     request = urllib.request.Request(address, headers={"Accept-Encoding": "gzip", "User-Agent": "guide-builder"})
     with urllib.request.urlopen(request, timeout=90) as response:
         body = response.read()
@@ -63,6 +74,9 @@ def build():
         try:
             document = fetch(SOURCE % path)
         except OSError as error:
+            # a file the source has dropped is skipped; anything else would publish a thinner guide
+            if getattr(error, "code", None) != 404:
+                sys.exit("could not read %s: %s; keeping the published guide" % (path, error))
             print("skipped", path, error, file=sys.stderr)
             continue
         found = collections.defaultdict(set)
