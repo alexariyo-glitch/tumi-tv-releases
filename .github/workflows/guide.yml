@@ -1,0 +1,32 @@
+# Goes in .github/workflows/ of the public releases repository, with build.py beside it in guide/.
+# To switch the guide off in every installed app: set the repository variable GUIDE_ENABLED to false
+# and run this workflow once.
+name: Guide data
+on:
+  schedule:
+    - cron: "17 4 * * *"
+    - cron: "17 16 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: guide
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: python guide/build.py "$RUNNER_TEMP/guide.json.gz" ${{ vars.GUIDE_ENABLED == 'false' && '--off' || '' }}
+      # one commit, replaced each run, so the repository does not grow
+      - name: Publish to the guide branch
+        run: |
+          cd "$RUNNER_TEMP"
+          git init -q -b guide out
+          cp guide.json.gz out/
+          cd out
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add guide.json.gz
+          git commit -qm "Guide data"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" guide
