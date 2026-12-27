@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build
         run: python guide/build.py "$RUNNER_TEMP/guide.json.gz" ${{ vars.GUIDE_ENABLED == 'false' && '--off' || '' }}
       # one commit, replaced each run, so the repository does not grow
