@@ -1,0 +1,5 @@
+# Channels removed from Tumi TV on request. The app reads this file at start-up.
+# One entry per line:
+#   ChannelId          every version of a channel
+#   ChannelId@Feed     one regional version
+#   https://...        one stream address
